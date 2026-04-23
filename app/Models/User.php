@@ -3,62 +3,30 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
-use App\Models\Profile;
-use Illuminate\Support\Str;
-use Spatie\Permission\Traits\HasRoles;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
 
+#[Fillable(['name', 'email', 'password'])]
+#[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
-    use HasFactory, SoftDeletes, HasRoles;
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, Notifiable;
 
-    protected $fillable = [
-        'name',
-        'username',
-        'email',
-        'email_verified_at',
-        'password',
-    ];
-
-    protected $hidden = [
-        'uuid',
-        'password',
-        'remember_token',
-    ];
-
-    protected $casts = [
-        'email_verified_at' => 'datetime',
-        'password' => 'hashed',
-        'is_show' => 'boolean',
-    ];
-
-    protected static function boot()
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
     {
-        parent::boot();
-        static::creating(function ($model) {
-            $model->uuid = Str::uuid();
-        });
-    }
-
-    public function scopeFilter($query, $filters)
-    {
-        $query->when($filters['search'] ?? false, function ($query, $search) {
-            return $query->where('name', 'ilike', '%' . $search . '%');
-        });
-        $query->when($filters['start_date'] ?? false, function ($query, $startDate) {
-            return $query->whereDate('created_at', '>=', $startDate);
-        });
-        $query->when($filters['end_date'] ?? false, function ($query, $endDate) {
-            return $query->whereDate('created_at', '<=', $endDate);
-        });
-        return $query;
-    }
-
-    public function profile(): HasOne
-    {
-        return $this->hasOne(Profile::class, 'user_id', 'id');
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+        ];
     }
 }
